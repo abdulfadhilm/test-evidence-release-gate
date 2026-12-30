@@ -39,6 +39,7 @@ A fingerprint is not a digital signature. It does not prove who created a report
 Review dependency updates before merging them. Keep `package-lock.json` and the generated SBOM in sync.
 
 A passing dependency audit does not guarantee that the project has no security issues.
+The CI workflow runs `npm audit --audit-level=high` on Ubuntu with Node.js 26. Run `npm run sbom` to regenerate the project's CycloneDX software bill of materials. Review dependency and SBOM changes together. Neither an audit nor an SBOM guarantees that the project is free of vulnerabilities.
 
 ## Report a vulnerability
 

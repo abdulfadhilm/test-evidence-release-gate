@@ -141,6 +141,13 @@ npm run sbom
 
 Contributions are welcome. Review the [contribution guidelines](docs/REFERENCE.md#contributing) before submitting a change.
 
+## Support
+
+For usage questions, reproducible bugs and feature discussions, use the [GitHub issue tracker](https://github.com/abdulfadhilm/test-evidence-release-gate/issues).
+
+When reporting a problem, include your Node.js version, operating system, command used and relevant error output. Remove credentials, private repository details and sensitive test evidence before sharing.
+
+For security vulnerabilities, follow the private reporting guidance in [SECURITY.md](SECURITY.md).
 ## License
 
 [Apache License 2.0](LICENSE)
