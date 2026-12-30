@@ -1,8 +1,12 @@
 # Test Evidence Release Gate
 
-A local-first CLI that turns JUnit XML and Playwright results into release evidence.
+Test runners produce reports, but understanding whether the results represent new failures, known problems or recovered tests can be difficult when preparing a release.
 
-It compares test runs with a trusted baseline and applies release policies. It works with your existing test runner and CI pipeline; it does not run tests.
+Test Evidence Release Gate is an open-source, local-first release assurance CLI for JUnit XML and Playwright test evidence.
+
+It validates test results, compares runs against a trusted baseline, and evaluates deterministic release policies before a release.
+
+It works with existing test runners and CI pipelines. It does not execute tests or replace your test runner.
 
 ## Features
 
@@ -80,6 +84,23 @@ reporter: [
 ```
 
 The reporter is optional. JUnit import works without Playwright. See the [Playwright and API setup](docs/REFERENCE.md#playwright-reporter).
+
+## Tech Stack
+
+- **Node.js:** Runs the CLI, optional API and core functionality.
+- **JavaScript (ES Modules):** Main implementation language.
+- **TypeScript:** Provides type definitions and static type checking.
+- **Playwright:** Collects browser test results through the custom reporter and supports integration testing.
+- **SQLite:** Stores local run history for the optional API using Node.js's built-in SQLite API.
+- **npm:** Manages dependencies, scripts, package verification and SBOM generation.
+- **OpenAPI 3.1:** Documents the optional local API.
+
+**Evidence formats and standards**
+
+- **JUnit XML:** Imports test results from compatible test runners.
+- **JSON:** Used for evidence reports, release policies and API data.
+- **SHA-256:** Generates evidence and release-decision fingerprints.
+- **CycloneDX:** Defines the format of the project's Software Bill of Materials (SBOM).
 
 ## Documentation
 
