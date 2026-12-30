@@ -67,6 +67,16 @@ The sample check is expected to fail because it contains a failed test.
 
 JSON output files are created exclusively. Choose a new output path for each run because existing files are not overwritten.
 
+## Install in another project
+
+Install the package directly from GitHub in the project that will use it:
+
+```bash
+npm install git+https://github.com/abdulfadhilm/test-evidence-release-gate.git
+```
+
+This installs the package from its GitHub repository and makes the CLI, Playwright reporter and schema exports available to the consuming project.
+
 ## Playwright integration
 
 Add the reporter to your Playwright configuration:
