@@ -1,0 +1,99 @@
+{
+  "name": "test-evidence-release-gate",
+  "version": "1.0.0",
+  "description": "Open-source, local-first release assurance CLI for test evidence and deterministic release decisions.",
+  "scripts": {
+    "test": "npm run typecheck && npm run test:node && npm run test:core && npm run test:examples && npm run test:api && npm run test:reporter",
+    "test:debug": "playwright test --debug",
+    "typecheck": "tsc --noEmit",
+    "test:api": "playwright test --project=api",
+    "api": "node app/server.mjs",
+    "cli": "node app/cli.mjs",
+    "test:cli": "node --test test/cli/test-evidence-release-gate.test.mjs",
+    "test:identity": "node --test test/identity/identity.test.mjs",
+    "test:reporter": "playwright test --config=playwright.retry.config.ts && node tests/reporter-integration/verify-retry-report.mjs",
+    "test:node": "node --test test/cli/hash.test.mjs test/provenance/provenance.test.mjs test/schema/provenance.test.mjs test/reporter/reporter-runtime.test.mjs test/package/package-contract.test.mjs test/cli/test-evidence-release-gate.test.mjs test/identity/identity.test.mjs test/junit/importer.test.mjs tests/reporter-identity.spec.mjs tests/reporter-project-name.spec.mjs tests/reporter-integration/upload.spec.mjs tests/persistence/migrations.spec.mjs tests/persistence/restart.spec.mjs tests/api/server-binding.spec.mjs tests/api/server-shutdown.spec.mjs tests/api/ingestion-workflow.spec.mjs test/runtime-support/runtime-support.test.mjs test/junit/importer-fuzz.test.mjs",
+    "test:core": "node scripts/run-core-tests.mjs",
+    "doctor": "node scripts/doctor.mjs",
+    "test:examples": "node scripts/verify-examples.mjs",
+    "verify:package": "node scripts/verify-package.mjs",
+    "sbom": "node scripts/generate-sbom.mjs",
+    "benchmark:junit": "node scripts/benchmark-junit.mjs"
+  },
+  "type": "module",
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2"
+  },
+  "license": "Apache-2.0",
+  "bin": {
+    "test-evidence-release-gate": "./app/cli.mjs"
+  },
+  "engines": {
+    "node": "^22.13.0 || ^24.0.0 || ^26.0.0"
+  },
+  "exports": {
+    "./playwright-reporter": {
+      "types": "./packages/playwright-reporter/index.d.mts",
+      "import": "./packages/playwright-reporter/index.mjs"
+    },
+    "./schema": {
+      "types": "./packages/schema/index.d.mts",
+      "import": "./packages/schema/index.mjs"
+    }
+  },
+  "peerDependencies": {
+    "@playwright/test": ">=1.50.0"
+  },
+  "peerDependenciesMeta": {
+    "@playwright/test": {
+      "optional": true
+    }
+  },
+  "author": "Abdul Fadhil",
+  "keywords": [
+    "test-evidence",
+    "release-engineering",
+    "test-automation",
+    "junit",
+    "junit-xml",
+    "playwright",
+    "playwright-reporter",
+    "ci-cd",
+    "release-readiness",
+    "quality-gate",
+    "test-reporting",
+    "nodejs",
+    "cli",
+    "developer-tools",
+    "open-source",
+    "release-gate",
+    "continuous-integration",
+    "release-assurance",
+    "quality-gates",
+    "local-first",
+    "test-results",
+    "baseline-comparison"
+  ],
+  "files": [
+    "app/",
+    "packages/",
+    "scripts/",
+    "examples/",
+    "README.md",
+    "LICENSE",
+    "SECURITY.md",
+    ".env.example",
+    "openapi.yaml",
+    "docs/REFERENCE.md"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/abdulfadhilm/test-evidence-release-gate.git"
+  },
+  "homepage": "https://github.com/abdulfadhilm/test-evidence-release-gate",
+  "bugs": {
+    "url": "https://github.com/abdulfadhilm/test-evidence-release-gate/issues"
+  }
+}

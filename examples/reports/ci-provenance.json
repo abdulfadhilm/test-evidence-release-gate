@@ -1,0 +1,41 @@
+{
+  "schemaVersion": "2.1",
+  "status": "passed",
+  "runId": "github-actions-1842-1",
+  "projectId": "payments-api",
+  "commitSha": "0123456789abcdef0123456789abcdef01234567",
+  "branch": "main",
+  "startedAt": "2026-12-25T09:00:00.000Z",
+  "completedAt": "2026-12-25T09:01:12.000Z",
+  "provenance": {
+    "provider": "github-actions",
+    "repository": "example/payments-api",
+    "repositoryUrl": "https://github.com/example/payments-api",
+    "workflow": "CI",
+    "job": "quality",
+    "runUrl": "https://github.com/example/payments-api/actions/runs/1842",
+    "actor": "test-evidence-release-gate-example",
+    "environment": "staging",
+    "runner": "Linux",
+    "trigger": "push",
+    "runNumber": "1842"
+  },
+  "results": [
+    {
+      "testId": "payments-api-health-check",
+      "title": "health endpoint responds",
+      "file": "tests/health.spec.ts",
+      "project": "chromium",
+      "status": "passed",
+      "durationMs": 72,
+      "retry": 0,
+      "attempts": [
+        {
+          "retry": 0,
+          "status": "passed",
+          "durationMs": 72
+        }
+      ]
+    }
+  ]
+}

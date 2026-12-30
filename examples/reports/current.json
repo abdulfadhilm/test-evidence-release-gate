@@ -1,0 +1,53 @@
+{
+  "schemaVersion": "2.0",
+  "status": "failed",
+  "runId": "example-current-101",
+  "projectId": "storefront",
+  "commitSha": "2222222222222222222222222222222222222222",
+  "branch": "main",
+  "startedAt": "2026-12-25T10:00:00.000Z",
+  "completedAt": "2026-12-25T10:01:18.000Z",
+  "results": [
+    {
+      "testId": "storefront-search-results",
+      "title": "Search displays matching products",
+      "file": "tests/search.spec.ts",
+      "project": "chromium",
+      "status": "passed",
+      "durationMs": 435,
+      "retry": 0
+    },
+    {
+      "testId": "storefront-cart-add-item",
+      "title": "Customer can add an item to the cart",
+      "file": "tests/cart.spec.ts",
+      "project": "chromium",
+      "status": "failed",
+      "durationMs": 720,
+      "retry": 0,
+      "errorMessage": "Expected cart item count to be 1, received 0."
+    },
+    {
+      "testId": "storefront-checkout-submit",
+      "title": "Customer can submit checkout",
+      "file": "tests/checkout.spec.ts",
+      "project": "chromium",
+      "status": "passed",
+      "durationMs": 1550,
+      "retry": 1,
+      "attempts": [
+        {
+          "retry": 0,
+          "status": "failed",
+          "durationMs": 760,
+          "errorMessage": "Temporary navigation timeout."
+        },
+        {
+          "retry": 1,
+          "status": "passed",
+          "durationMs": 790
+        }
+      ]
+    }
+  ]
+}

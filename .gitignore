@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+
+# Build and test output
+dist/
+coverage/
+test-results/
+playwright-report/
+blob-report/
+release-audit-*/
+
+# Local data
+data/
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Logs and packages
+*.log
+*.tgz
+
+# Local editor and OS files
+.idea/
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Local generated test evidence
+test-evidence-release-gate-results.json

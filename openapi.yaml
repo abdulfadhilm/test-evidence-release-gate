@@ -1,0 +1,194 @@
+openapi: 3.1.0
+info:
+  title: Test Evidence Release Gate API
+  version: 1.0.0
+  description: Local-first release assurance API. The optional local API is loopback-only and is not a public multi-user service.
+servers:
+  - url: http://127.0.0.1:4173
+    description: Local Test Evidence Release Gate API
+security:
+  - projectBearer: []
+paths:
+  /api/health:
+    get:
+      security: []
+      summary: Health check
+      responses:
+        '200':
+          description: Server is healthy
+  /api/test-evidence-release-gate/projects:
+    post:
+      security:
+        - adminBearer: []
+      summary: Create a project
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name]
+              properties:
+                name: { type: string, minLength: 2, maxLength: 100 }
+      responses:
+        '201': { description: Project created; credential is shown once }
+        '401': { description: Invalid administrator credential }
+        '503': { description: Project administration is not configured }
+  /api/test-evidence-release-gate/projects/{projectId}/rotate:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    post:
+      security:
+        - adminBearer: []
+      summary: Rotate a project credential
+      responses:
+        '200': { description: New credential returned once; previous credential invalidated }
+        '401': { description: Invalid administrator credential }
+        '404': { description: Project not found }
+  /api/test-evidence-release-gate/projects/{projectId}/credential:
+    parameters:
+      - $ref: '#/components/parameters/ProjectId'
+    delete:
+      security:
+        - adminBearer: []
+      summary: Revoke a project credential
+      responses:
+        '200': { description: Credential revoked }
+        '401': { description: Invalid administrator credential }
+        '404': { description: Project not found }
+  /api/test-evidence-release-gate/runs:
+    post:
+      summary: Submit a validated test run
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TestRun'
+      responses:
+        '201': { description: Run accepted }
+        '400': { description: Evidence validation failed }
+        '401': { description: Project credential required }
+        '403': { description: Submitted project identity does not match credential }
+        '409': { description: Duplicate run }
+    get:
+      summary: List project run history
+      parameters:
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, maximum: 100 }
+        - in: query
+          name: before
+          schema: { type: string }
+      responses:
+        '200': { description: Paginated run summaries }
+        '400': { description: Invalid, repeated, unknown or out-of-range query parameters, or an unknown pagination cursor }
+        '401': { description: Project credential required }
+  /api/test-evidence-release-gate/runs/{runId}:
+    parameters:
+      - $ref: '#/components/parameters/RunId'
+    get:
+      summary: Get a complete run report
+      responses:
+        '200': { description: Run evidence and fingerprint }
+        '401': { description: Project credential required }
+        '404': { description: Run not found }
+    delete:
+      summary: Delete a project run
+      responses:
+        '200': { description: Run deleted }
+        '401': { description: Project credential required }
+        '404': { description: Run not found }
+  /api/test-evidence-release-gate/runs/{runId}/summary:
+    parameters:
+      - $ref: '#/components/parameters/RunId'
+    get:
+      summary: Summarise a run
+      responses:
+        '200': { description: Run summary and evidence fingerprint }
+        '401': { description: Project credential required }
+        '404': { description: Run not found }
+  /api/test-evidence-release-gate/runs/{runId}/comparison:
+    parameters:
+      - $ref: '#/components/parameters/RunId'
+    get:
+      summary: Compare a run with the previous run on the same branch
+      responses:
+        '200': { description: Baseline comparison; when no earlier run exists, comparable is false and baselineRunId is null }
+        '401': { description: Project credential required }
+        '404': { description: Current run not found }
+  /api/test-evidence-release-gate/runs/{runId}/evaluate:
+    parameters:
+      - $ref: '#/components/parameters/RunId'
+    post:
+      summary: Evaluate a run against a release policy
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Release policy; see packages/core/policy.ts.
+      responses:
+        '200': { description: Pass, fail or inconclusive result with evidence, baseline, policy and deterministic decision fingerprints }
+        '400': { description: Invalid release policy }
+        '401': { description: Project credential required }
+        '404': { description: Run not found }
+components:
+  securitySchemes:
+    projectBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: Test Evidence Release Gate project credential
+    adminBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: Test Evidence Release Gate administrator key
+  parameters:
+    ProjectId:
+      name: projectId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    RunId:
+      name: runId
+      in: path
+      required: true
+      schema: { type: string, minLength: 1, maxLength: 256 }
+  schemas:
+    TestRun:
+      type: object
+      additionalProperties: false
+      required: [schemaVersion, status, runId, projectId, commitSha, branch, startedAt, completedAt, results]
+      properties:
+        schemaVersion: { type: string, enum: ["2.0", "2.1"] }
+        status: { type: string, enum: [passed, failed, timedOut, interrupted] }
+        runId: { type: string, minLength: 1, maxLength: 256 }
+        projectId: { type: string, minLength: 1, maxLength: 256 }
+        commitSha: { type: string, minLength: 1, maxLength: 256 }
+        branch: { type: string, minLength: 1, maxLength: 256 }
+        startedAt: { type: string, format: date-time }
+        completedAt: { type: string, format: date-time }
+        provenance:
+          $ref: '#/components/schemas/RunProvenance'
+        results:
+          type: array
+          maxItems: 10000
+          items: { type: object, description: Test result; see packages/schema/types.ts }
+    RunProvenance:
+      type: object
+      additionalProperties: false
+      required: [provider]
+      properties:
+        provider: { type: string, enum: [local, github-actions, gitlab-ci, jenkins, circleci, azure-pipelines, buildkite, other] }
+        repository: { type: string, maxLength: 256 }
+        repositoryUrl: { type: string, format: uri, maxLength: 2048 }
+        workflow: { type: string, maxLength: 512 }
+        job: { type: string, maxLength: 512 }
+        runUrl: { type: string, format: uri, maxLength: 2048 }
+        actor: { type: string, maxLength: 256 }
+        environment: { type: string, maxLength: 256 }
+        runner: { type: string, maxLength: 256 }
+        trigger: { type: string, enum: [push, pull_request, merge_request, schedule, manual, workflow_dispatch, unknown] }
+        runNumber: { type: string, maxLength: 128 }

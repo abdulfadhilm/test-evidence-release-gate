@@ -1,0 +1,6 @@
+{
+  "failOnTestFailure": true,
+  "failOnNewFailures": true,
+  "minimumPassRate": 100,
+  "requiredProjects": []
+}

@@ -1,0 +1,2 @@
+export const RESULT_SCHEMA_VERSION = "2.1";
+export const LEGACY_RESULT_SCHEMA_VERSION = "2.0";

@@ -1,0 +1,39 @@
+{
+  "schemaVersion": "2.0",
+  "status": "passed",
+  "runId": "example-baseline-100",
+  "projectId": "storefront",
+  "commitSha": "1111111111111111111111111111111111111111",
+  "branch": "main",
+  "startedAt": "2026-12-24T10:00:00.000Z",
+  "completedAt": "2026-12-24T10:01:12.000Z",
+  "results": [
+    {
+      "testId": "storefront-search-results",
+      "title": "Search displays matching products",
+      "file": "tests/search.spec.ts",
+      "project": "chromium",
+      "status": "passed",
+      "durationMs": 420,
+      "retry": 0
+    },
+    {
+      "testId": "storefront-cart-add-item",
+      "title": "Customer can add an item to the cart",
+      "file": "tests/cart.spec.ts",
+      "project": "chromium",
+      "status": "passed",
+      "durationMs": 510,
+      "retry": 0
+    },
+    {
+      "testId": "storefront-checkout-submit",
+      "title": "Customer can submit checkout",
+      "file": "tests/checkout.spec.ts",
+      "project": "chromium",
+      "status": "passed",
+      "durationMs": 830,
+      "retry": 0
+    }
+  ]
+}
