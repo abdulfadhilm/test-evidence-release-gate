@@ -148,6 +148,7 @@ For usage questions, reproducible bugs and feature discussions, use the [GitHub 
 When reporting a problem, include your Node.js version, operating system, command used and relevant error output. Remove credentials, private repository details and sensitive test evidence before sharing.
 
 For security vulnerabilities, follow the private reporting guidance in [SECURITY.md](SECURITY.md).
+
 ## License
 
 [Apache License 2.0](LICENSE)
