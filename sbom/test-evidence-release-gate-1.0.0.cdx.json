@@ -2,10 +2,10 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.5.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:05dd5092-254a-40a6-98c6-ccab15054cc0",
+  "serialNumber": "urn:uuid:c5c7d891-e282-4bde-a13f-ae1c5ca667b5",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-28T15:51:44.596Z",
+    "timestamp": "2026-12-30T15:34:31.969Z",
     "lifecycles": [
       {
         "phase": "pre-build"
@@ -25,10 +25,23 @@
       "version": "1.0.0",
       "scope": "required",
       "author": "Abdul Fadhil",
-      "description": "Open-source, local-first release assurance CLI for test evidence and deterministic release decisions.",
+      "description": "Local-first CLI for JUnit XML and Playwright test evidence, baseline comparison, and deterministic release gates.",
       "purl": "pkg:npm/test-evidence-release-gate@1.0.0",
       "properties": [],
-      "externalReferences": [],
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/abdulfadhilm/test-evidence-release-gate.git"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/abdulfadhilm/test-evidence-release-gate"
+        },
+        {
+          "type": "issue-tracker",
+          "url": "https://github.com/abdulfadhilm/test-evidence-release-gate/issues"
+        }
+      ],
       "licenses": [
         {
           "license": {
