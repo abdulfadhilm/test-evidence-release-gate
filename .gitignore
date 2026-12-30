@@ -29,3 +29,6 @@ Desktop.ini
 
 # Local generated test evidence
 test-evidence-release-gate-results.json
+
+# Local working backups
+backups/

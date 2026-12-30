@@ -1,33 +1,54 @@
 # Reference
 
-The CLI is the main interface to the tool. This guide explains how it works, how to use it in CI and how to run the optional local API.
-## CLI commands
+This guide explains the CLI, Playwright reporter, CI examples and optional local API.
 
-Run commands from the project root with:
+## CLI
+
+Run commands from the repository root:
 
 ```bash
 node app/cli.mjs <command>
 ```
 
-Use `node app/cli.mjs --help` for the command overview. Use `--help` or `-h` after an individual command for its command-specific help.
+Use `node app/cli.mjs --help` to see all commands. Add `--help` or `-h` to a command for its options.
 
-### validate
+### Commands
 
-Validate an existing evidence report:
+| Command | Purpose |
+|---|---|
+| `validate <report.json|->` | Validate an evidence report |
+| `import-junit <input.xml|->` | Convert JUnit XML into an evidence report |
+| `summary <report.json|->` | Show a run summary |
+| `compare <baseline.json> <current.json|->` | Compare two runs |
+| `check <current.json|->` | Evaluate a run against a release policy |
+| `hash <report.json|->` | Calculate an evidence fingerprint |
+| `verify-hash <report.json> <sha256>` | Verify a recorded fingerprint |
+
+### Validate and summarize
+
+Validate an evidence report:
 
 ```bash
 node app/cli.mjs validate report.json
 ```
 
-Optional output:
+Write validation details as JSON:
 
 ```bash
 node app/cli.mjs validate report.json --json validation.json
 ```
 
-### import-junit
+Summarize a report:
 
-Convert JUnit XML into a validated evidence report:
+```bash
+node app/cli.mjs summary run.json --json summary.json
+```
+
+Commands that accept JSON or XML input can use `-` to read from standard input. The `compare` command accepts only one standard-input input per invocation.
+
+The `validate`, `summary`, `compare`, `check` and `hash` commands support `--json <file|->` for JSON output. Use `-` to write JSON to standard output. The JUnit importer uses `--output <file|->` instead.
+
+### Import JUnit XML
 
 ```bash
 node app/cli.mjs import-junit results.xml \
@@ -41,35 +62,33 @@ node app/cli.mjs import-junit results.xml \
   --completed-at YOUR_END_TIME
 ```
 
-The eight options shown are required: `--output`, `--project-id`, `--project`, `--branch`, `--commit-sha`, `--run-id`, `--started-at` and `--completed-at`.
+The eight required options are `--output`, `--project-id`, `--project`, `--branch`, `--commit-sha`, `--run-id`, `--started-at` and `--completed-at`.
 
-Timestamps must use ISO 8601. Optional provenance fields are `--ci-provider`, `--repository`, `--repository-url`, `--workflow`, `--job`, `--run-url`, `--actor`, `--environment`, `--runner`, `--trigger` and `--run-number`.
+Use ISO 8601 timestamps, the actual source commit SHA and a unique run ID.
 
-Use `-` as the XML input to read from standard input, or use `--output -` to write the report to standard output.
+The importer limits XML input to 10 MiB, nesting depth to 100 and XML nodes to 100,000. A run can contain at most 10,000 test cases. Retained failure and error text is limited to 4,096 characters. DOCTYPE and entity declarations are not supported. Some framework-specific JUnit extensions may not be supported.
 
-### summary
+Optional provenance fields are `--ci-provider`, `--repository`, `--repository-url`, `--workflow`, `--job`, `--run-url`, `--actor`, `--environment`, `--runner`, `--trigger` and `--run-number`.
 
-Summarise an evidence report:
+Use `-` as the XML input to read from standard input, or use `--output -` to write the imported report to standard output.
+
+For example:
 
 ```bash
-node app/cli.mjs summary run.json
+cat results.xml | node app/cli.mjs import-junit - --output run.json --project-id app --project web --branch main --commit-sha YOUR_COMMIT_SHA --run-id YOUR_RUN_ID --started-at YOUR_START_TIME --completed-at YOUR_END_TIME
 ```
 
-Use `--json <file|->` to write the summary as JSON.
+### Compare and check
 
-### compare
-
-Compare a baseline report with a current report:
+Compare a baseline and current report:
 
 ```bash
 node app/cli.mjs compare baseline.json current.json
 ```
 
-The reports must belong to the same project and branch. The current report can be read from standard input using `-`.
+The reports must belong to the same project and branch.
 
-### check
-
-Evaluate a report against a release policy:
+Evaluate a report:
 
 ```bash
 node app/cli.mjs check current.json \
@@ -77,46 +96,46 @@ node app/cli.mjs check current.json \
   --policy policy.json
 ```
 
-`--baseline` and `--policy` are optional CLI arguments. Supply a trusted baseline when the policy evaluates new failures. Use `--json <file|->` to write the complete evaluation result as JSON.
+The baseline and policy are optional. A trusted baseline is required when the policy checks for new failures. Without one, that check is inconclusive rather than passed.
 
-### hash
+### Hash and verify
 
-Calculate a SHA-256 fingerprint for a validated evidence report:
+Create a SHA-256 fingerprint:
 
 ```bash
 node app/cli.mjs hash current.json
 ```
 
-Use `--json <file|->` for JSON output.
+Write the fingerprint result as JSON:
 
-### verify-hash
+```bash
+node app/cli.mjs hash current.json --json fingerprint.json
+```
 
-Verify a report against a previously recorded SHA-256 fingerprint:
+Verify a report against a previously recorded fingerprint:
 
 ```bash
 node app/cli.mjs verify-hash current.json YOUR_SHA256_FINGERPRINT
 ```
 
-### Standard input and output
-
-Commands that accept JSON or XML input can use `-` where supported to read from standard input. JSON output options accept a file path or `-` for standard output.
-
-Output files are created exclusively. Existing files are not overwritten. Choose a new output path for each run.
+A fingerprint can help detect changes to a report. It is not a digital signature and does not prove who created the report or whether its source is trusted.
 
 ### Exit codes
 
-| Exit code | Meaning |
+| Code | Meaning |
 |---|---|
-| `0` | Evidence passed the release check. |
-| `1` | Release policy failed. |
-| `2` | Invalid command, input or configuration. |
-| `3` | Evidence is inconclusive. |
+| `0` | Release check passed |
+| `1` | Release policy failed |
+| `2` | Invalid command, input or configuration |
+| `3` | Evidence is inconclusive |
 
-A release decision of inconclusive is not a passing decision.
+An inconclusive result is not a pass.
 
-## Architecture
+CLI output files are created exclusively. If the destination already exists, choose another path.
 
-The CLI reads results produced by your test runner or CI pipeline.
+## Evidence and architecture
+
+The tool reads results produced by a test runner or CI pipeline. It does not execute tests.
 
 ```text
 Test runner or CI
@@ -125,51 +144,72 @@ Test runner or CI
 JUnit XML or Playwright results
        |
        v
-Validate evidence
+Evidence validation
        |
        v
-Summarise and compare with a baseline
+Summary and baseline comparison
        |
        v
-Evaluate the release policy
+Release policy
        |
        v
 Decision, JSON report and exit code
 ```
 
-The tool does not run tests or replace your test runner or CI system.
-
 Main components:
 
-- `app/cli.mjs` handles CLI commands and output.
-- `packages/schema` defines and validates the evidence format.
+- `app/cli.mjs` handles commands and output.
+- `packages/schema` defines and validates evidence.
 - `packages/junit` imports JUnit XML.
 - `packages/core` handles summaries, comparisons, policies and fingerprints.
-- `packages/playwright-reporter` collects Playwright results and retry history.
-- `app/server.mjs` and `app/service.mjs` provide the optional API and storage.
+- `packages/playwright-reporter` collects Playwright results and retry attempts.
+- `app/server.mjs` and `app/service.mjs` provide the optional API and SQLite storage.
 
-The current evidence schema is 2.1. The CLI also accepts valid reports using schema 2.0. Reports can only be compared when their project and branch IDs match. Incomplete evidence is marked inconclusive, never passed.
+The current evidence schema is 2.1. Valid schema 2.0 reports are also accepted. Incomplete evidence is marked inconclusive. Reports must have matching project and branch identities to be compared.
 
-The JUnit importer supports the formats covered by the test suite. It limits input size, nesting depth, element count and retained failure text. Some framework-specific JUnit extensions may not be supported.
+Supported Node.js release lines are 22, 24 and 26. The minimum versions are 22.13.0, 24.0.0 and 26.0.0. The security patch floors used for this release are 22.24.0, 24.24.0 and 26.15.1. Use the latest available security updates.
 
-The supported Node.js release lines are 22, 24 and 26. The minimum versions are 22.13.0, 24.0.0 and 26.0.0, respectively. The minimum security patch versions for this release are 22.24.0, 24.24.0 and 26.15.1. Use a release that includes the latest available security updates.
+The CLI works without a database. The optional API uses SQLite and listens on loopback.
 
-The CLI works without a database. The optional API uses SQLite and listens on loopback. It is intended for one trusted operator, not for public or multi-user use.
+## Playwright reporter
 
-### Playwright test identity
+Add the package export to your Playwright configuration:
 
-Playwright test IDs are SHA-256 hashes derived from the normalized project name, relative test-file path, title path and, when needed, an occurrence number to distinguish duplicate test definitions. This keeps identities stable when the same test runs again with the same identifying inputs.
+```ts
+reporter: [
+  ["list"],
+  ["test-evidence-release-gate/playwright-reporter", {
+    outputFile: "test-evidence-release-gate-results.json"
+  }]
+]
+```
+
+The `outputFile` option sets the report path. If omitted, the reporter uses `TEST_EVIDENCE_RELEASE_GATE_OUTPUT` or `test-evidence-release-gate-results.json`.
+
+The reporter records each test's attempts, including retries. Playwright test IDs are SHA-256 hashes derived from the normalized project name, relative test-file path, title path and, when needed, an occurrence number to distinguish duplicate test definitions. This keeps identities stable when the same test runs again with the same identifying inputs.
+
+### Uploading to the local API
+
+Set both environment variables to enable uploads:
+
+- `TEST_EVIDENCE_RELEASE_GATE_API_URL`
+- `TEST_EVIDENCE_RELEASE_GATE_PROJECT_TOKEN`
+
+Also set `TEST_EVIDENCE_RELEASE_GATE_PROJECT_ID` and commit and branch metadata. The reporter can use `TEST_EVIDENCE_RELEASE_GATE_COMMIT_SHA` and `TEST_EVIDENCE_RELEASE_GATE_BRANCH`, or the corresponding GitHub environment values `GITHUB_SHA` and `GITHUB_REF_NAME`.
+
+The API URL must be an HTTPS origin. HTTP is accepted only for loopback development. Do not put credentials in the URL.
+
 ## CI integration
 
-Run the CLI after your test runner generates JUnit XML. Adapt the file paths, test command and baseline to match your repository.
+The examples are templates. They assume the CLI is available at `./test-evidence-release-gate` with its required package files and dependencies. Adapt the tool and report paths, test command and project metadata to your repository. The GitHub Actions example also expects JUnit output at `test-results/junit.xml`.
 
-JSON output files are created exclusively. Existing files are not overwritten, so use a new output path for each run.
+The example baseline at `baselines/main.json` must exist. Generate it from a trusted run on the target branch, review it and protect it from unintended changes. Baseline and current reports must have matching project and branch IDs. For pull or merge requests, use the target branch as the evidence branch. Never create or replace a trusted baseline from an unreviewed pull-request run.
 
-Each example uses `baselines/main.json` as its baseline. For pull or merge requests, set the evidence branch to the baseline target branch. The baseline and current report must use the same project ID and branch.
+Your test runner must produce JUnit XML even when tests fail. A passing evidence check must never turn a failed test command into a passing CI job.
 
 ### GitHub Actions
 
-This example expects the tool at `./test-evidence-release-gate` and JUnit output at `test-results/junit.xml`.
+This example expects the tool in `./test-evidence-release-gate` and JUnit output at `test-results/junit.xml`.
 
 ```yaml
 name: Test evidence
@@ -186,29 +226,34 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
 
       - run: npm ci
 
-      - name: Record test start time
+      - name: Record test start
         run: echo "TEST_STARTED_AT=$(date -u +%Y-%m-%dT%H:%M:%S.000Z)" >> "$GITHUB_ENV"
 
       - name: Run tests
+        id: tests
+        continue-on-error: true
         run: npm test
 
       - name: Import and check evidence
-        if: always()
+        if: always() && steps.tests.outcome != 'skipped'
+        env:
+          EVIDENCE_BRANCH: ${{ github.base_ref || github.ref_name }}
         run: |
+          set -euo pipefail
           node ./test-evidence-release-gate/app/cli.mjs import-junit test-results/junit.xml \
             --output test-evidence-release-gate-results.json \
             --project-id storefront \
             --project chromium \
-            --branch "${GITHUB_BASE_REF:-$GITHUB_REF_NAME}" \
+            --branch "$EVIDENCE_BRANCH" \
             --commit-sha "$GITHUB_SHA" \
             --run-id "${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
             --started-at "$TEST_STARTED_AT" \
@@ -218,30 +263,32 @@ jobs:
             --baseline baselines/main.json \
             --policy ./test-evidence-release-gate/examples/test-evidence-release-gate.policy.json
 
+      - name: Preserve test failure
+        if: steps.tests.outcome == 'failure'
+        run: exit 1
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: test-evidence-release-gate-evidence
+          name: test-evidence
           path: test-evidence-release-gate-results.json
           if-no-files-found: ignore
 ```
 
-The workflow records the start time before running the tests. It also runs the evidence step if the test step fails.
-
-The example requires the test runner to generate JUnit XML even when tests fail. Configure your test runner accordingly.
+Replace the sample project values and baseline path. If tests fail but still produce JUnit XML, the evidence step can run; the separate failure step keeps the job failed.
 
 ### GitLab CI
 
-This example expects the tool at `./test-evidence-release-gate`.
+This example expects the tool in `./test-evidence-release-gate`.
 
 ```yaml
 release_quality:
   image: node:22
   stage: test
   script:
+    - npm ci
     - |
-      npm ci
-
+      set -e
       TEST_STARTED_AT="$(date -u +%Y-%m-%dT%H:%M:%S.000Z)"
 
       set +e
@@ -250,7 +297,6 @@ release_quality:
       set -e
 
       EVIDENCE_EXIT_CODE=0
-
       node ./test-evidence-release-gate/app/cli.mjs import-junit test-results/junit.xml \
         --output test-evidence-release-gate-results.json \
         --project-id storefront \
@@ -272,22 +318,18 @@ release_quality:
       if [ "$TEST_EXIT_CODE" -ne 0 ]; then
         exit "$TEST_EXIT_CODE"
       fi
-
       exit "$EVIDENCE_EXIT_CODE"
-
   artifacts:
     when: always
     paths:
       - test-evidence-release-gate-results.json
 ```
 
-The job preserves the test command's exit code and still attempts to generate evidence if the tests fail. A passing evidence check cannot make a failed test run pass.
-
-GitLab uploads the report even if the job fails, provided the report was created.
+A failed test command remains a failed job, even if the evidence check passes.
 
 ### Jenkins
 
-This example uses a Jenkins Declarative Pipeline and expects the tool at `./test-evidence-release-gate`.
+This example uses a Declarative Pipeline and expects the tool in `./test-evidence-release-gate`.
 
 ```groovy
 pipeline {
@@ -297,14 +339,12 @@ pipeline {
     stage('Test') {
       steps {
         sh 'npm ci'
-
         script {
           env.TEST_STARTED_AT = sh(
             returnStdout: true,
             script: 'date -u +%Y-%m-%dT%H:%M:%S.000Z'
           ).trim()
         }
-
         sh 'npm test'
       }
     }
@@ -331,7 +371,6 @@ pipeline {
           '''
         }
       }
-
       archiveArtifacts(
         artifacts: 'test-evidence-release-gate-results.json',
         allowEmptyArchive: true
@@ -341,141 +380,114 @@ pipeline {
 }
 ```
 
-The pipeline records the start time before running tests. The `post` block runs even if the test stage fails.
+The `post` block runs after the test stage, including when it fails. Evidence-processing failures mark the build as failed.
 
-`catchError` marks the build as failed when evidence processing fails. It still allows the artifact archival step to run.
+### CI provenance and baselines
 
-### CI provenance
+The tool recognises metadata from GitHub Actions, GitLab CI, Jenkins, CircleCI, Azure Pipelines and Buildkite. Local runs use `local` as the provider.
 
-The JUnit importer and Playwright reporter collect selected, non-secret metadata from these CI providers:
+It does not copy arbitrary environment variables, tokens or job payloads. Repository and run URLs are stored only when they use HTTPS and contain no credentials, query strings or fragments.
 
-- GitHub Actions
-- GitLab CI
-- Jenkins
-- CircleCI
-- Azure Pipelines
-- Buildkite
+Use a trusted baseline. For pull requests, use the target branch's baseline. A missing baseline must not produce a pass when the policy checks for new failures.
 
-Local runs use the `local` provider value.
-
-The tool records only selected fields. It does not copy arbitrary environment variables, tokens or job payloads. Repository and run URLs are stored only if they use HTTPS and contain no credentials, query strings or fragments.
-
-### Baselines
-
-Use a trusted baseline and protect it from unintended changes.
-
-For a pull request, use the baseline from its target branch. The project and branch IDs must match between the baseline and current run.
-
-If the policy checks for new failures, a missing or untrusted baseline must not result in a pass.
-
-See the [examples folder](../examples/) for sample reports and the [sample release policy](../examples/test-evidence-release-gate.policy.json).
+See the [examples folder](../examples/) for sample reports and the [release policy](../examples/test-evidence-release-gate.policy.json).
 
 ## Optional local API
 
-By default, the API listens on `127.0.0.1:4173`. Keep it on loopback and do not expose it to untrusted networks.
+The API listens on `127.0.0.1:4173` by default. It accepts only loopback bind addresses: `127.0.0.1`, `localhost` or `::1`.
 
-The API contract is also available in [`openapi.yaml`](../openapi.yaml).
+Keep it on loopback. It is intended for one trusted operator, not public or multi-user use. Do not expose it to the internet or an untrusted network.
+
+The API contract is in [openapi.yaml](../openapi.yaml).
+
+### Start the API
+
+Check Node.js and the project environment:
+
+```bash
+node --version
+npm run doctor
+```
+
+Set `TEST_EVIDENCE_RELEASE_GATE_ADMIN_KEY` through an environment variable or secret manager, then start the API:
+
+```bash
+npm run api
+```
+
+The administrator key must contain 24 to 256 printable ASCII characters with no whitespace. Never put it in a tracked file.
+
+The default database path is `data/test-evidence-release-gate.sqlite`. Set `TEST_EVIDENCE_RELEASE_GATE_DB_PATH` to use another path. Use `:memory:` for an in-memory database.
 
 ### Authentication
 
-Use the administrator bearer key to create projects and manage credentials. Set it through the `TEST_EVIDENCE_RELEASE_GATE_ADMIN_KEY` environment variable. The key must contain 24 to 256 printable ASCII characters and no whitespace.
+The administrator key manages projects and project credentials. Project credentials authenticate run operations.
 
-Project run operations use a project bearer credential:
+Project credentials are generated randomly, stored as SHA-256 hashes and shown only when created or rotated. They can be revoked. Rotation invalidates the previous credential.
+
+Send a project credential as a bearer token:
 
 ```http
 Authorization: Bearer rp_<project-credential>
 ```
 
-The API generates project credentials randomly and stores their SHA-256 hashes. It shows the plain credential only when it is created or rotated. Save it securely because you cannot view it again.
-
-Rotating a credential invalidates the old one. Revoking it removes the project's access.
-
-Use the administrator key to manage project credentials. Run operations still require the project credential.
+Save the credential securely when it is shown. It cannot be retrieved later.
 
 ### Endpoints
 
 | Method | Endpoint | Purpose |
 |---|---|---|
-| GET | `/api/health` | Check whether the API is available |
-| POST | `/api/test-evidence-release-gate/projects` | Create a project |
-| POST | `/api/test-evidence-release-gate/projects/{projectId}/rotate` | Rotate a project credential |
-| DELETE | `/api/test-evidence-release-gate/projects/{projectId}/credential` | Revoke a project credential |
-| POST | `/api/test-evidence-release-gate/runs` | Submit test evidence |
-| GET | `/api/test-evidence-release-gate/runs` | List run history |
-| GET | `/api/test-evidence-release-gate/runs/{runId}` | Get a run |
-| DELETE | `/api/test-evidence-release-gate/runs/{runId}` | Delete a run |
-| GET | `/api/test-evidence-release-gate/runs/{runId}/summary` | Get a run summary |
-| GET | `/api/test-evidence-release-gate/runs/{runId}/comparison` | Compare a run with an earlier run |
-| POST | `/api/test-evidence-release-gate/runs/{runId}/evaluate` | Check a run against a release policy |
+| `GET` | `/api/health` | Check API availability |
+| `POST` | `/api/test-evidence-release-gate/projects` | Create a project; administrator key required |
+| `POST` | `/api/test-evidence-release-gate/projects/{projectId}/rotate` | Rotate a project credential; administrator key required |
+| `DELETE` | `/api/test-evidence-release-gate/projects/{projectId}/credential` | Revoke a project credential; administrator key required |
+| `POST` | `/api/test-evidence-release-gate/runs` | Submit evidence |
+| `GET` | `/api/test-evidence-release-gate/runs` | List run history |
+| `GET` | `/api/test-evidence-release-gate/runs/{runId}` | Retrieve a run |
+| `DELETE` | `/api/test-evidence-release-gate/runs/{runId}` | Delete a run |
+| `GET` | `/api/test-evidence-release-gate/runs/{runId}/summary` | Summarise a run |
+| `GET` | `/api/test-evidence-release-gate/runs/{runId}/comparison` | Compare with the previous run on the same branch |
+| `POST` | `/api/test-evidence-release-gate/runs/{runId}/evaluate` | Evaluate a release policy |
 
-`GET /api/health` is public. Project creation and credential management use the administrator key. Run operations use the project credential.
+The health endpoint is public. Project creation and credential management require the administrator key. Run operations require a project credential.
 
 ### Run history and comparisons
 
-The run-history endpoint supports these query parameters:
+The run-history endpoint accepts:
 
-- `limit`: number of records, from 1 to 100. The default is 100.
-- `before`: run ID used as the pagination cursor.
+- `limit`: 1 to 100 records; defaults to 100.
+- `before`: a run ID used as the pagination cursor.
 
-The API returns HTTP 400 for unknown or repeated parameters, invalid limits and unknown cursors. Results are ordered by completion time, newest first. If another page is available, the response includes `nextCursor`. Pass that value as the next `before` parameter.
+Results are ordered by completion time, newest first. When another page is available, the response includes `nextCursor`.
 
-The API validates each run before storing it. A project cannot submit the same run ID more than once. A duplicate submission returns a conflict.
+Unknown or repeated query parameters, invalid limits and unknown cursors return HTTP 400. Submitting the same run ID twice returns a conflict.
 
-The API compares a run with the most recent earlier run for the same project and branch. If no earlier run exists, it returns HTTP 200 with `comparable: false` and `baselineRunId: null`. It returns HTTP 404 if the requested current run does not exist.
+The comparison endpoint uses the most recent earlier run for the same project and branch. If no earlier run exists, it returns `comparable: false` and `baselineRunId: null`. A missing current run returns HTTP 404.
 
-A release policy returns `passed`, `failed` or `inconclusive`. If it checks for new failures and there is no earlier run to compare, the result is inconclusive.
+A policy result can be `passed`, `failed` or `inconclusive`. If a policy checks for new failures but no earlier run exists, the result is inconclusive.
 
-### Storage and limits
+### Request limits and storage
 
 - SQLite schema version: 4.
-- JSON request bodies: 1 MiB by default.
-- Run submission bodies: 64 MiB.
+- General JSON request bodies are limited to 1 MiB.
+- Run submissions are limited to 64 MiB.
 - JSON requests must use `Content-Type: application/json`.
 - Project credentials limit access to that project's runs.
 - Invalid legacy evidence remains inconclusive.
-- The API does not provide test-management endpoints.
-- Evidence fingerprints use canonical JSON and SHA-256. They are not digital signatures.
+- The API does not expose test-management endpoints.
+- SHA-256 fingerprints are not digital signatures.
 
-## Operating the optional API
+### Data protection and backups
 
-### Start-up checks
+Evidence may contain repository names, branch names, test titles, file paths, failure messages and CI metadata. Treat it as internal engineering data.
 
-Before starting the API, check the Node.js version and CLI:
+On POSIX systems, the API applies owner-only permissions (`0600`) to SQLite database, WAL and SHM files and uses a restrictive process umask (`077`) for new files. On Windows, restrict the parent database directory ACL to the intended operator.
 
-```bash
-node --version
-npm run doctor
-node app/cli.mjs --help
-```
+Do not share the SQLite database, WAL or SHM files in public issues or support requests. These files may contain private run history and test evidence.
 
-Start the API only if you need reporter uploads or local run history. Set `TEST_EVIDENCE_RELEASE_GATE_ADMIN_KEY` as an environment variable or through a secret manager. It must contain 24 to 256 printable ASCII characters and no whitespace. Never store it in a tracked file.
+When backing up the database, stop the API cleanly first. Do not copy a database while it is being written to. Keep the database and any associated files protected and store backups outside the repository.
 
-The repository includes start-up scripts for supported environments. They check the Node.js version, validate the administrator key and start the local API. If the key is missing, they prompt for it. In CI, use a protected environment variable instead of an interactive prompt.
-
-### Diagnostics
-
-When reporting a problem, provide:
-
-- The exact command.
-- The tool version and Node.js version.
-- The exit code.
-- The run ID, project ID, branch and commit, when available.
-
-Keep stderr separate from JSON output on stdout in CI logs. Use a small, sanitised test fixture to reproduce the problem.
-
-Do not publish raw evidence, traces, screenshots or database files until you have checked them for secrets and private information.
-
-### Data protection
-
-Evidence can contain repository and branch names, test titles, file paths, failure messages and CI metadata. Treat this information as internal engineering data.
-
-On POSIX systems, the API sets owner-only permissions (`0600`) on SQLite database, WAL and SHM files. It also uses a restrictive process umask for new files. On Windows, make sure the parent directory ACL allows access only to the intended operator.
-
-Do not attach the SQLite database or its WAL/SHM files to public support requests.
-
-### Back up and restore
-
-The operator is responsible for managing the local SQLite database. Before an upgrade or migration test:
+To back up the database:
 
 1. Stop the API cleanly.
 2. Back up the database while no process is writing to it.
@@ -484,7 +496,7 @@ The operator is responsible for managing the local SQLite database. Before an up
 5. Check project and run counts, then inspect representative records.
 6. Keep the original backup until the upgraded database has been used successfully.
 
-This release does not provide automatic backups or a managed recovery service.
+This release does not provide automatic backups or managed recovery.
 
 ### If something goes wrong
 
@@ -500,57 +512,35 @@ If you suspect unauthorised access or corrupted data:
 
 Support covers the CLI, evidence format, supported integrations and documented local API. It does not cover managed hosting, 24/7 support, customer data recovery, public multi-tenant deployments or contractual SLAs.
 
+## Troubleshooting
+
+When reporting a problem, include the command, tool and Node.js versions, exit code and relevant run metadata. Do not include credentials or private evidence.
+
+Keep stderr separate from JSON output on stdout. Use small, sanitised fixtures when reproducing a problem.
+
 ## Contributing
 
-Contributions should keep the project local-first, CLI-first and
-focused on reliable test evidence and deterministic release decisions.
+Before submitting a change:
 
-Before proposing a change:
-
-1. Check the existing documentation and implementation to understand
-   the behaviour being changed.
-2. Keep changes focused and avoid unrelated dependencies or features.
+1. Check the implementation and related documentation.
+2. Keep the change focused.
 3. Add or update tests when behaviour changes.
-4. Update the relevant documentation and examples when commands,
-   options, formats or behaviour change.
-5. Run the applicable checks before submitting the change.
+4. Update relevant examples and documentation.
+5. Run the applicable checks.
 
-For a contribution, describe the problem, the intended change,
-the verification performed and any compatibility or security
-implications. Include reproducible steps and sanitised examples
-when reporting defects. Never include credentials, private test
-evidence or unredacted environment data.
+Describe the problem, the change, verification performed and any compatibility or security impact. Do not include credentials or private evidence.
 
-Be respectful and constructive when discussing issues and reviewing
-changes. Technical disagreements should focus on evidence,
-correctness, maintainability and the project's documented scope.
+Keep package metadata, the lockfile, SBOM and documentation in sync. Changes to evidence formats, test identity, baseline trust, release decisions, authentication or persistence need regression tests.
 
-### Maintenance expectations
-
-Keep package metadata, the lockfile, generated SBOM and documentation
-consistent. Review dependency updates before adopting them. Changes
-to evidence formats, release decisions, authentication, persistence
-or baseline trust should include appropriate regression tests.
-
-## Versioning and release maintenance
-
-The package version is maintained in `package.json`. Keep the package
-metadata, lockfile, generated SBOM and documentation consistent when
-preparing a version change.
-
-A version should only be described as released after the corresponding
-release has actually been published. Do not create retrospective
-release notes or claim verification that was not performed.
+## Release maintenance
 
 Before a release:
 
-1. Review the implementation and the changes being released.
-2. Run the applicable tests, environment checks and package verification.
-3. Review dependency updates and regenerate the SBOM when dependencies change.
-4. Check the README, reference and security documentation for accuracy.
-5. Verify the release artefacts and supported Node.js versions.
-6. Record known limitations honestly.
+1. Review the changes.
+2. Run the applicable tests and package checks.
+3. Review dependency updates and regenerate the SBOM when needed.
+4. Check the documentation.
+5. Verify release files and supported Node.js versions.
+6. Record known limitations.
 
-Changes affecting evidence formats, test identity, baseline trust,
-release decisions, authentication or persistence require appropriate
-regression coverage.
+Only describe a version as released after publishing it.
